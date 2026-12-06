@@ -1,0 +1,2439 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>GEOMETRY SHOGI - 幾何学狙撃×相転移将棋</title>
+<meta name="description" content="同種2駒を結ぶ無限直線上の敵駒を遠隔狙撃！捕獲した駒は金⇔銀・桂⇔香・角⇔飛に100%相転移する新感覚ボードゲーム">
+<meta property="og:title" content="GEOMETRY SHOGI - 幾何学狙撃×相転移将棋">
+<meta property="og:description" content="同種2駒を結ぶ直線ビームで遠隔狙撃！ブラウザで今すぐ遊べる新感覚将棋ゲーム">
+<meta name="twitter:card" content="summary">
+<style>
+  :root {
+    --bg-dark: #0f111a;
+    --panel-bg: rgba(24, 28, 44, 0.92);
+    --panel-border: rgba(255, 255, 255, 0.14);
+    --accent-cyan: #00f0ff;
+    --accent-gold: #f5b041;
+    --accent-red: #ff3b5c;
+    --accent-purple: #b537f2;
+    --accent-green: #00e676;
+    --text-main: #f0f4f8;
+    --text-muted: #94a3b8;
+    --board-wood-1: #e8b968;
+    --board-wood-2: #c98d36;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    margin: 0;
+    padding: 16px 10px 48px;
+    background: radial-gradient(circle at 50% 0%, #1e253d 0%, var(--bg-dark) 75%);
+    color: var(--text-main);
+    font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 100vh;
+    user-select: none;
+  }
+
+  .header {
+    text-align: center;
+    margin-bottom: 10px;
+    width: 100%;
+    max-width: 480px;
+  }
+
+  .title-badge {
+    display: inline-block;
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: var(--accent-cyan);
+    border: 1px solid rgba(0, 240, 255, 0.4);
+    padding: 2px 10px;
+    border-radius: 20px;
+    margin-bottom: 4px;
+    background: rgba(0, 240, 255, 0.08);
+  }
+
+  h1 {
+    margin: 2px 0 4px;
+    font-size: 22px;
+    letter-spacing: 1.5px;
+    background: linear-gradient(90deg, #fff, var(--accent-gold), var(--accent-cyan));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    font-weight: 900;
+  }
+
+  .subtitle {
+    font-size: 11.5px;
+    color: var(--text-muted);
+    margin: 0;
+  }
+
+  .record-strip {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    background: rgba(15, 23, 42, 0.85);
+    border: 1px solid rgba(0, 240, 255, 0.28);
+    border-radius: 20px;
+    padding: 5px 14px;
+    margin-bottom: 10px;
+    font-size: 12px;
+    font-weight: bold;
+  }
+
+  .record-win { color: var(--accent-cyan); }
+  .record-lose { color: var(--accent-red); }
+  .record-draw { color: #cbd5e1; }
+  .record-rate { color: var(--accent-gold); }
+
+  .controls-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    justify-content: center;
+    width: 100%;
+    max-width: 480px;
+    margin-bottom: 12px;
+  }
+
+  .mode-btn {
+    background: var(--panel-bg);
+    color: var(--text-muted);
+    border: 1px solid var(--panel-border);
+    padding: 7px 11px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .mode-btn:hover {
+    border-color: rgba(255, 255, 255, 0.35);
+    color: #fff;
+  }
+
+  .mode-btn.active {
+    background: linear-gradient(135deg, rgba(0, 240, 255, 0.2), rgba(181, 55, 242, 0.25));
+    color: #fff;
+    border-color: var(--accent-cyan);
+    box-shadow: 0 0 12px rgba(0, 240, 255, 0.3);
+  }
+
+  .action-btn {
+    background: rgba(255, 255, 255, 0.08);
+    color: #fff;
+    border: 1px solid var(--panel-border);
+    padding: 7px 10px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: 0.2s;
+  }
+
+  .action-btn:hover {
+    background: rgba(255, 255, 255, 0.16);
+  }
+
+  .rule-jump-btn {
+    background: rgba(245, 176, 65, 0.16);
+    color: var(--accent-gold);
+    border: 1px solid rgba(245, 176, 65, 0.45);
+    padding: 7px 11px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: 0.2s;
+  }
+
+  .game-container {
+    background: var(--panel-bg);
+    border: 1px solid var(--panel-border);
+    border-radius: 16px;
+    padding: 12px;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6);
+    backdrop-filter: blur(10px);
+    width: 100%;
+    max-width: 480px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .player-bar {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: rgba(10, 12, 20, 0.65);
+    border: 1px solid var(--panel-border);
+    border-radius: 10px;
+    padding: 7px 10px;
+    margin-bottom: 8px;
+    min-height: 46px;
+  }
+
+  .player-bar.bottom {
+    margin-top: 8px;
+    margin-bottom: 0;
+  }
+
+  .player-bar.active-turn {
+    border-color: var(--accent-gold);
+    box-shadow: 0 0 10px rgba(245, 176, 65, 0.25);
+  }
+
+  .player-label {
+    font-size: 12px;
+    font-weight: bold;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+    margin-right: 8px;
+  }
+
+  .hand-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    align-items: center;
+    justify-content: flex-end;
+    flex: 1;
+  }
+
+  .hand-chip {
+    display: flex;
+    align-items: center;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 6px;
+    padding: 2px 6px;
+    cursor: pointer;
+    transition: 0.15s;
+  }
+
+  .hand-chip:hover {
+    background: rgba(255, 255, 255, 0.18);
+  }
+
+  .hand-chip.selected {
+    background: rgba(0, 240, 255, 0.25);
+    border-color: var(--accent-cyan);
+    box-shadow: 0 0 8px rgba(0, 240, 255, 0.5);
+  }
+
+  .mini-piece {
+    width: 22px;
+    height: 24px;
+    background: linear-gradient(145deg, #fce2a6, #dfa64b);
+    clip-path: polygon(50% 4%, 90% 22%, 96% 96%, 4% 96%, 10% 22%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #1a120b;
+    font-family: "Hiragino Mincho ProN", "Yu Mincho", serif;
+    font-weight: 900;
+    font-size: 12px;
+    margin-right: 3px;
+  }
+
+  .board-wrapper {
+    position: relative;
+    width: 100%;
+    max-width: 424px;
+    aspect-ratio: 1 / 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .board-frame {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(135deg, var(--board-wood-1), var(--board-wood-2));
+    border: 3px solid #3a200d;
+    border-radius: 6px;
+    box-shadow: inset 0 0 18px rgba(60, 30, 5, 0.35), 0 8px 24px rgba(0, 0, 0, 0.65);
+    overflow: hidden;
+  }
+
+  #lattice-svg, #lattice-nodes {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  #lattice-svg {
+    pointer-events: none;
+    z-index: 2;
+  }
+
+  #lattice-nodes {
+    z-index: 5;
+  }
+
+  .node-cell {
+    position: absolute;
+    width: 10.6%;
+    height: 10.6%;
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background 0.12s, box-shadow 0.12s;
+  }
+
+  .piece-koma {
+    width: 84%;
+    height: 88%;
+    background: linear-gradient(155deg, #ffe7ad 0%, #e3a84b 85%, #c78b2e 100%);
+    clip-path: polygon(50% 3%, 91% 21%, 97% 97%, 3% 97%, 9% 21%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 3px 5px rgba(0, 0, 0, 0.5);
+    pointer-events: none;
+    transition: transform 0.12s;
+  }
+
+  .piece-koma span {
+    font-family: "Hiragino Mincho ProN", "Yu Mincho", serif;
+    font-weight: 900;
+    margin-top: 10%;
+    line-height: 1;
+  }
+
+  .legal-dot {
+    width: 34%;
+    height: 34%;
+    border-radius: 50%;
+    background: rgba(0, 230, 118, 0.9);
+    border: 2px solid #ffffff;
+    box-shadow: 0 0 8px rgba(0, 230, 118, 0.9);
+    pointer-events: none;
+  }
+
+  @keyframes pulseKing {
+    0% { box-shadow: 0 0 0 3px #ff1744, 0 0 8px #ff1744; }
+    50% { box-shadow: 0 0 0 5px #ff5252, 0 0 18px #ff1744; }
+    100% { box-shadow: 0 0 0 3px #ff1744, 0 0 8px #ff1744; }
+  }
+
+  .chk-king {
+    background: rgba(255, 23, 68, 0.52);
+    animation: pulseKing 1.2s infinite;
+  }
+
+  .chk-anchor {
+    background: rgba(181, 55, 242, 0.48);
+    box-shadow: 0 0 0 3.5px #b537f2, 0 0 12px #b537f2;
+  }
+
+  .chk-direct {
+    background: rgba(255, 109, 0, 0.48);
+    box-shadow: 0 0 0 3.5px #ff6d00, 0 0 12px #ff6d00;
+  }
+
+  .snipe-target {
+    background: rgba(255, 59, 92, 0.38);
+    box-shadow: 0 0 0 3px #ff3b5c, 0 0 12px rgba(255, 59, 92, 0.8);
+  }
+
+  .selected-cell {
+    background: rgba(0, 240, 255, 0.35);
+    box-shadow: 0 0 0 3px var(--accent-cyan);
+  }
+
+  .dialog-box {
+    display: none;
+    width: 100%;
+    margin-top: 10px;
+    padding: 10px;
+    border-radius: 10px;
+    text-align: center;
+    font-size: 12.5px;
+    font-weight: bold;
+  }
+
+  #prom-dialog {
+    background: rgba(245, 176, 65, 0.18);
+    border: 1px solid var(--accent-gold);
+    color: #ffeaa7;
+  }
+
+  #snipe-dialog {
+    background: rgba(255, 59, 92, 0.18);
+    border: 1px solid var(--accent-red);
+    color: #ffccd5;
+  }
+
+  .dlg-btn {
+    border: none;
+    padding: 6px 14px;
+    border-radius: 6px;
+    font-weight: bold;
+    cursor: pointer;
+    margin: 6px 4px 0;
+    font-size: 12px;
+  }
+
+  .status-banner {
+    width: 100%;
+    margin-top: 10px;
+    padding: 9px 12px;
+    background: rgba(15, 23, 42, 0.85);
+    border-left: 3px solid var(--accent-cyan);
+    border-radius: 6px;
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: #e2e8f0;
+  }
+
+  .share-panel {
+    margin-top: 14px;
+    width: 100%;
+    max-width: 480px;
+    background: var(--panel-bg);
+    border: 1px solid rgba(0, 240, 255, 0.35);
+    border-radius: 14px;
+    padding: 14px;
+    text-align: center;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+  }
+
+  .share-actions {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  .btn-gen-img {
+    background: linear-gradient(135deg, #00c6ff, #0072ff);
+    color: #fff;
+    border: none;
+    padding: 9px 15px;
+    border-radius: 20px;
+    font-size: 12.5px;
+    font-weight: bold;
+    cursor: pointer;
+    box-shadow: 0 4px 14px rgba(0, 114, 255, 0.4);
+  }
+
+  .share-x-btn {
+    background: #000000;
+    color: #ffffff;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    padding: 9px 16px;
+    border-radius: 20px;
+    font-size: 12.5px;
+    font-weight: bold;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .share-x-btn:hover {
+    background: #1a1a1a;
+    border-color: #fff;
+  }
+
+  #share-preview-area {
+    display: none;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+  }
+
+  #share-preview-img {
+    width: 100%;
+    max-width: 400px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.6);
+  }
+
+  .preview-btns {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    margin-top: 10px;
+    flex-wrap: wrap;
+  }
+
+  .btn-dl-img {
+    background: rgba(0, 230, 118, 0.2);
+    color: var(--accent-green);
+    border: 1px solid var(--accent-green);
+    padding: 7px 14px;
+    border-radius: 18px;
+    font-size: 12px;
+    font-weight: bold;
+    cursor: pointer;
+    text-decoration: none;
+  }
+
+  .rules-section, .legal-section {
+    margin-top: 18px;
+    width: 100%;
+    max-width: 480px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    user-select: text;
+  }
+
+  .rules-header-title {
+    text-align: center;
+    font-size: 15px;
+    font-weight: 900;
+    letter-spacing: 1px;
+    color: var(--accent-cyan);
+    margin: 4px 0 0;
+  }
+
+  .rule-card {
+    background: var(--panel-bg);
+    border: 1px solid var(--panel-border);
+    border-radius: 14px;
+    padding: 14px 15px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  }
+
+  .rule-card-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    font-weight: bold;
+    color: #ffffff;
+    margin: 0 0 8px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  }
+
+  .rule-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    background: linear-gradient(135deg, var(--accent-cyan), var(--accent-purple));
+    color: #0f111a;
+    font-size: 12px;
+    font-weight: 900;
+    flex-shrink: 0;
+  }
+
+  .rule-card p {
+    margin: 0 0 8px;
+    font-size: 12.5px;
+    line-height: 1.65;
+    color: #cbd5e1;
+  }
+
+  .rule-card p:last-child {
+    margin-bottom: 0;
+  }
+
+  .rule-list {
+    margin: 6px 0 0;
+    padding-left: 18px;
+    font-size: 12.5px;
+    line-height: 1.65;
+    color: #cbd5e1;
+  }
+
+  .rule-list li {
+    margin-bottom: 5px;
+  }
+
+  .hl-cyan { color: var(--accent-cyan); font-weight: bold; }
+  .hl-gold { color: var(--accent-gold); font-weight: bold; }
+  .hl-red { color: #ff6b81; font-weight: bold; }
+  .hl-green { color: var(--accent-green); font-weight: bold; }
+
+  .diagram-box {
+    background: rgba(10, 13, 24, 0.75);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 10px;
+    padding: 10px;
+    margin: 8px 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .diagram-caption {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-top: 6px;
+    text-align: center;
+  }
+
+  .mutate-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    margin: 8px 0;
+  }
+
+  .mutate-item {
+    background: rgba(15, 23, 42, 0.85);
+    border: 1px solid rgba(0, 240, 255, 0.25);
+    border-radius: 8px;
+    padding: 8px 10px;
+    text-align: center;
+    font-size: 13px;
+    font-weight: bold;
+    color: #fff;
+  }
+
+  .mutate-sub {
+    display: block;
+    font-size: 10.5px;
+    font-weight: normal;
+    color: var(--text-muted);
+    margin-top: 2px;
+  }
+
+  .legend-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 7px;
+    margin-top: 8px;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(15, 23, 42, 0.75);
+    padding: 6px 8px;
+    border-radius: 8px;
+    font-size: 11.5px;
+    color: #e2e8f0;
+  }
+
+  .legend-dot {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .telemetry-box {
+    display: flex;
+    flex-direction: column;
+    background: rgba(15, 23, 42, 0.85);
+    border: 1px solid rgba(0, 240, 255, 0.28);
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin-top: 8px;
+    gap: 8px;
+  }
+
+  .telemetry-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .telemetry-status {
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+
+  .legal-subhead {
+    font-size: 12.5px;
+    font-weight: bold;
+    color: var(--accent-gold);
+    margin: 10px 0 3px;
+  }
+
+  .legal-body {
+    font-size: 12px;
+    line-height: 1.65;
+    color: #cbd5e1;
+    margin: 0;
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="title-badge">LATTICE LASER × MUTATION SHOGI</div>
+  <h1>GEOMETRY SHOGI</h1>
+  <p class="subtitle">幾何学直線狙撃 × 捕獲100%相転移将棋</p>
+</div>
+
+<!-- 通算戦績カウンター -->
+<div class="record-strip" id="record-strip">
+  <span>通算戦績:</span>
+  <span class="record-win" id="rec-win">0勝</span>
+  <span class="record-lose" id="rec-lose">0敗</span>
+  <span class="record-draw" id="rec-draw">0分</span>
+  <span class="record-rate" id="rec-rate">(勝率 0%)</span>
+</div>
+
+<div class="controls-bar">
+  <button class="mode-btn" id="mode-weak" onclick="setMode('weak')">よわいAI</button>
+  <button class="mode-btn active" id="mode-normal" onclick="setMode('normal')">ふつうAI</button>
+  <button class="mode-btn" id="mode-strong" onclick="setMode('strong')">つよいAI</button>
+  <button class="mode-btn" id="mode-2p" onclick="setMode('2p')">2P対戦</button>
+  <button class="action-btn" onclick="resetGame()">↻ 最初から</button>
+  <button class="rule-jump-btn" onclick="scrollToRules()">📖 ルール詳細</button>
+</div>
+
+<div class="game-container">
+  <div class="player-bar" id="gote-bar">
+    <div class="player-label" id="gote-label">☖ ふつうAI（後手）</div>
+    <div class="hand-list" id="gote-hand"></div>
+  </div>
+
+  <div class="board-wrapper">
+    <div class="board-frame">
+      <svg id="lattice-svg" viewBox="0 0 420 420"></svg>
+      <div id="lattice-nodes"></div>
+    </div>
+  </div>
+
+  <div class="player-bar bottom active-turn" id="sente-bar">
+    <div class="player-label" id="sente-label">☗ あなた（先手）</div>
+    <div class="hand-list" id="sente-hand"></div>
+  </div>
+
+  <div id="prom-dialog" class="dialog-box">
+    <div>駒を成りますか？</div>
+    <button class="dlg-btn" id="btn-prom-yes" style="background:#ff3b5c;color:#fff;">成る</button>
+    <button class="dlg-btn" id="btn-prom-no" style="background:#475569;color:#fff;">成らない</button>
+  </div>
+
+  <div id="snipe-dialog" class="dialog-box">
+    <div>🎯 直線ビームで遠隔狙撃しますか？（反動でとった駒から<b>遠い方の砲台1駒</b>が手駒に戻ります）</div>
+    <button class="dlg-btn" id="btn-snipe-yes" style="background:#ff3b5c;color:#fff;">狙撃する</button>
+    <button class="dlg-btn" id="btn-snipe-no" style="background:#475569;color:#fff;">キャンセル</button>
+  </div>
+
+  <div class="status-banner" id="status-banner">
+    同種2駒を結ぶ<b>無限直線</b>の交点にある敵駒を<b>赤枠タップで遠隔狙撃</b>できます！
+  </div>
+</div>
+
+<!-- 戦績＆盤面画像シェアパネル -->
+<div class="share-panel">
+  <div class="share-actions">
+    <button class="btn-gen-img" onclick="generateResultCard()">📷 戦績＆盤面画像を生成</button>
+    <button class="share-x-btn" onclick="shareToX()"><span>𝕏</span> 戦績＆URLをポスト</button>
+  </div>
+
+  <div id="share-preview-area">
+    <img id="share-preview-img" alt="対局リザルト画像" />
+    <div class="preview-btns">
+      <a id="dl-result-link" class="btn-dl-img" download="geometry_shogi_result.png">⬇ 画像を保存</a>
+      <button class="share-x-btn" onclick="shareImageWithNativeOrX()"><span>𝕏</span> 画像付きでシェア</button>
+    </div>
+    <div style="font-size:11px;color:var(--text-muted);margin-top:6px;">
+      ※PCブラウザでは画像を保存してからXの投稿画面に添付してください（スマホは自動添付対応）
+    </div>
+  </div>
+</div>
+
+<!-- ==========================================
+     詳しいルール＆遊び方ガイド
+     ========================================== -->
+<div class="rules-section" id="rules-section">
+  <div class="rules-header-title">📖 完全ルール＆操作ガイド</div>
+
+  <div class="rule-card">
+    <div class="rule-card-title"><span class="rule-num">1</span>基本ルールと千日手・画面の見方</div>
+    <p>
+      本将棋をベースにした9×9の格子点ボードゲームです。先に相手の<span class="hl-gold">「玉」を詰ませた方</span>の勝ちとなります。通常の駒の動き・成り（相手陣3段目）・持ち駒打ち・二歩・打ち歩詰め・王手放置の禁止はすべて本将棋と同じです。
+    </p>
+    <p>
+      <span class="hl-cyan">千日手ルール</span>：盤面・両者の持ち駒・手番がすべて同じ局面が<strong>4回出現</strong>すると「千日手（引き分け）」となります。ただし、4回出現するまでの間、片方が<strong>すべて連続王手</strong>をかけ続けていた場合は「連続王手の千日手」として王手側が反則負けとなります。
+    </p>
+    <div class="legend-grid">
+      <div class="legend-item">
+        <span class="legend-dot" style="background:rgba(0,240,255,0.4);border:2px solid #00f0ff;"></span>
+        <span>選択中の自分の駒</span>
+      </div>
+      <div class="legend-item">
+        <span class="legend-dot" style="background:#00e676;border:2px solid #fff;"></span>
+        <span>通常移動・打ち込み可能</span>
+      </div>
+      <div class="legend-item">
+        <span class="legend-dot" style="background:rgba(255,59,92,0.45);border:2px solid #ff3b5c;"></span>
+        <span>直線狙撃できる敵駒</span>
+      </div>
+      <div class="legend-item">
+        <span class="legend-dot" style="background:rgba(255,23,68,0.6);border:2px solid #ff1744;"></span>
+        <span>王手されている玉</span>
+      </div>
+      <div class="legend-item">
+        <span class="legend-dot" style="background:rgba(181,55,242,0.55);border:2px solid #b537f2;"></span>
+        <span>王手中の敵狙撃砲台ペア</span>
+      </div>
+      <div class="legend-item">
+        <span class="legend-dot" style="background:rgba(255,109,0,0.55);border:2px solid #ff6d00;"></span>
+        <span>直接王手している敵駒</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="rule-card">
+    <div class="rule-card-title"><span class="rule-num">2</span>特殊技①：無限直線「貫通」狙撃</div>
+    <p>
+      自分の盤上に<span class="hl-cyan">「歩以外の同じ種類の駒」が2枚以上</span>あるとき、その2駒を結ぶ<span class="hl-gold">無限直線（2駒の間だけでなく、外側の延長線上も含む）</span>上の格子点にある敵駒を、<b>駒を動かさずに1手消費して遠隔捕獲</b>できます。
+    </p>
+    <div class="diagram-box">
+      <svg width="260" height="120" viewBox="0 0 260 120">
+        <g stroke="#334155" stroke-width="1">
+          <line x1="20" y1="20" x2="240" y2="20"/><line x1="20" y1="60" x2="240" y2="60"/><line x1="20" y1="100" x2="240" y2="100"/>
+          <line x1="20" y1="10" x2="20" y2="110"/><line x1="75" y1="10" x2="75" y2="110"/><line x1="130" y1="10" x2="130" y2="110"/><line x1="185" y1="10" x2="185" y2="110"/><line x1="240" y1="10" x2="240" y2="110"/>
+        </g>
+        <line x1="20" y1="100" x2="240" y2="20" stroke="#ff3b5c" stroke-width="3.5" stroke-dasharray="6,3"/>
+        <circle cx="75" cy="80" r="14" fill="#e3a84b" stroke="#00f0ff" stroke-width="2"/>
+        <text x="75" y="85" text-anchor="middle" font-size="13" font-weight="bold" fill="#1a120b">銀</text>
+        <circle cx="130" cy="60" r="12" fill="#94a3b8" opacity="0.85"/>
+        <text x="130" y="64" text-anchor="middle" font-size="11" font-weight="bold" fill="#0f172a">歩</text>
+        <circle cx="185" cy="40" r="14" fill="#e3a84b" stroke="#00f0ff" stroke-width="2"/>
+        <text x="185" y="45" text-anchor="middle" font-size="13" font-weight="bold" fill="#1a120b">銀</text>
+        <circle cx="240" cy="20" r="15" fill="#ff3b5c" stroke="#fff" stroke-width="2"/>
+        <text x="240" y="25" text-anchor="middle" font-size="13" font-weight="bold" fill="#fff">飛</text>
+      </svg>
+      <div class="diagram-caption">例：斜めに並んだ「銀」と「銀」の延長線上の「飛」を狙撃！途中の味方「歩」は貫通します。</div>
+    </div>
+    <ul class="rule-list">
+      <li><span class="hl-cyan">味方の駒は完全貫通</span>：直線上に自分の駒が何枚あっても遮られず貫通します。</li>
+      <li><span class="hl-red">敵の駒は遮蔽物になる</span>：外側の延長線上では<strong>最初にぶつかった敵駒1枚だけ</strong>を狙撃できます（その奥の敵駒は守られます）。また、2駒の「間」に敵駒が2枚以上挟まっている場合も狙撃できません。</li>
+      <li><span class="hl-gold">完全同種のみ有効</span>：「金と成銀」「銀と成銀」「飛と龍」は別種扱いです。「成銀と成銀」「馬と馬」など<strong>成り駒同士のペア</strong>は狙撃可能です。「歩」は狙撃に使えません。</li>
+      <li><span class="hl-green">操作方法</span>：何も駒を選択していない状態で、<strong>赤く光っている敵駒</strong>をタップすると狙撃確認ダイアログが出ます。</li>
+    </ul>
+  </div>
+
+  <div class="rule-card">
+    <div class="rule-card-title"><span class="rule-num">3</span>特殊ルール②：狙撃の「反動」（遠い方の砲台が帰還）</div>
+    <p>
+      遠隔狙撃を発射すると、エネルギーの反動で<span class="hl-gold">砲台となった味方2駒のうち「とった敵駒（ターゲット）から距離が遠い方」の1枚が盤上から消え、生駒（成っていない状態）に戻って自分の持ち駒に帰還</span>します（※2駒がターゲットから全く同じ距離にある場合は、下段・右側にある方の駒が戻ります）。
+    </p>
+    <p>
+      前線に近い方の砲台は盤上に残るため前線の圧力を維持でき、手駒に戻った後ろ側の駒を別の格子点に打ち直すことで、<strong>新たな角度のレーザー砲台を即座に再構築</strong>できます。
+    </p>
+  </div>
+
+  <div class="rule-card">
+    <div class="rule-card-title"><span class="rule-num">4</span>特殊ルール③：捕獲時100%相転移（駒変化）</div>
+    <p>
+      通常移動・直線狙撃のどちらの方法でも、<span class="hl-cyan">相手の駒を取った瞬間に100%別の駒へ変化</span>してから自分の持ち駒に入ります（成り駒を取った場合は生駒に戻してから変化します）。
+    </p>
+    <div class="mutate-grid">
+      <div class="mutate-item">
+        金 ⇔ 銀
+        <span class="mutate-sub">金を取ると銀に / 銀を取ると金に</span>
+      </div>
+      <div class="mutate-item">
+        桂 ⇔ 香
+        <span class="mutate-sub">桂を取ると香に / 香を取ると桂に</span>
+      </div>
+      <div class="mutate-item">
+        角 ⇔ 飛
+        <span class="mutate-sub">角を取ると飛に / 飛を取ると角に</span>
+      </div>
+      <div class="mutate-item">
+        歩 → 歩
+        <span class="mutate-sub">歩（と金）だけは変化せず歩のまま</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="rule-card">
+    <div class="rule-card-title"><span class="rule-num">5</span>王手（直線レーザー王手）の防ぎ方</div>
+    <p>
+      敵の同種2駒の直線上に自分の「玉」が入ると<span class="hl-red">直線狙撃による王手</span>になります。防ぐ方法は以下の4通りです。
+    </p>
+    <ul class="rule-list">
+      <li><b>玉を直線から逃がす</b>：直線上から1歩外れるだけで王手は外れます。</li>
+      <li><b>敵の砲台2駒のどちらかを取る</b>：紫枠で光っている2駒のうち片方を取ればペアが崩れます。</li>
+      <li><b>間に自分の駒を割り込ませる（延長線上の場合）</b>：敵砲台と自玉の「間」に自分の駒を移動・打ち込みすると壁になり、狙撃対象がその壁駒に変わります。</li>
+      <li><b>味方駒で「逆狙撃」して敵砲台を撃ち抜く</b>：自分の狙撃ライン上に敵の砲台がいる場合、遠隔狙撃で敵砲台を破壊して王手を解除できます。</li>
+    </ul>
+  </div>
+</div>
+
+<!-- ==========================================
+     AI挙動分析データ設定＆免責事項・利用規約
+     ========================================== -->
+<div class="legal-section">
+  <div class="rule-card">
+    <div class="rule-card-title"><span class="rule-num">📊</span>統計データの収集設定（オプトイン／オプトアウト）</div>
+    <p class="legal-body">
+      本ゲームは初期状態ではプレイデータの送信・収集を行いません。AIの思考アルゴリズム改善および学術・技術研究への協力に同意いただける場合のみ、以下のチェックボックスをオンにしてください（いつでもオフにして収集を停止・削除できます）。
+    </p>
+    <div class="telemetry-box">
+      <div class="telemetry-row">
+        <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:bold;cursor:pointer;color:#fff;">
+          <input type="checkbox" id="anon-consent-chk" onchange="toggleAnonConsent()" style="width:16px;height:16px;accent-color:#00f0ff;">
+          統計プレイデータの収集・研究利用に同意する
+        </label>
+      </div>
+      <div class="telemetry-row">
+        <div class="telemetry-status" id="anon-status-text">現在の状態: 収集OFF（オプトアウト中）</div>
+        <div style="display:flex;gap:6px;">
+          <button class="action-btn" onclick="exportAnonLogs()" style="font-size:11px;padding:4px 8px;">JSON確認</button>
+          <button class="action-btn" onclick="clearAnonLogs()" style="font-size:11px;padding:4px 8px;color:#ff6b81;">履歴削除</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="rule-card">
+    <div class="rule-card-title"><span class="rule-num">⚖️</span>免責事項・データ利用規約</div>
+
+    <div class="legal-subhead">1. データの収集と利用目的</div>
+    <p class="legal-body">
+      本サービスでは、ゲームバランスの調整、AIの思考アルゴリズムの品質向上・性能分析、およびボードゲームAIに関する学術的・技術的な研究を目的として、対局結果や盤面の着手履歴などの統計的プレイデータを収集・分析する場合があります。
+    </p>
+
+    <div class="legal-subhead">2. 匿名化の基準（個人を特定できない純粋統計データ設計）</div>
+    <p class="legal-body">
+      収集するデータは、氏名・メールアドレス・IPアドレス・Cookie識別子・端末固有ID・位置情報・ブラウザのユーザーエージェント情報など、個人や特定の端末を識別・追跡できる情報を一切含まない「純粋な対局統計データ（AI難易度・勝敗・手数・狙撃回数・符号化された着手配列のみ）」に限定して取得します。特定の個人と結びつく情報や復元可能な情報は一切収集・保存しません。
+    </p>
+
+    <div class="legal-subhead">3. 研究成果の公表・第三者提供</div>
+    <p class="legal-body">
+      収集・集計した統計データおよびAIの挙動分析結果は、個人のブログ、SNS、技術記事、論文、学会発表等の形式で外部に公表または第三者へ提供される場合があります。その際も、特定の個人や利用者が識別される形では一切公表・提供いたしません。
+    </p>
+
+    <div class="legal-subhead">4. データ収集およびサービス利用に伴う免責</div>
+    <p class="legal-body">
+      本ゲームは現状有姿（AS-IS）で無償提供されており、動作の完全性や特定環境での互換性を保証するものではありません。また、ログ記録・送信処理の稼働によって利用者の端末や通信環境にごくわずかな処理負荷・通信量が発生する可能性があります。本サービスの利用または利用不能、ならびにデータ収集・保存処理に起因して生じたいかなる直接的・間接的損害についても、制作者は一切の責任を負いません。
+    </p>
+
+    <div class="legal-subhead">5. オプトアウト（収集拒否）の手段</div>
+    <p class="legal-body">
+      利用者は、本ページ内の「統計データの収集設定」のチェックを外す（オフにする）ことで、いつでもデータ収集・送信を拒否（オプトアウト）できます。また、ブラウザのローカルストレージ（localStorage）に保存された戦績・対局データは、「履歴削除」ボタンまたはご利用ブラウザの閲覧履歴・サイトデータ削除機能によりいつでも消去可能です。
+    </p>
+  </div>
+</div>
+
+<script>
+// ==========================================
+// 公開設定（Cloudflare Workers エンドポイントURL）
+// ==========================================
+const ANON_TELEMETRY_ENDPOINT = "https://geom-shogi-collector.sereseren.workers.dev/";
+
+// ==========================================
+// 定数・駒定義
+// ==========================================
+const BLACK = 0; // 先手
+const WHITE = 1; // 後手
+
+const PAWN = 1, LANCE = 2, KNIGHT = 3, SILVER = 4, GOLD = 5, BISHOP = 6, ROOK = 7, KING = 8;
+const PROM_PAWN = 9, PROM_LANCE = 10, PROM_KNIGHT = 11, PROM_SILVER = 12, PROM_BISHOP = 13, PROM_ROOK = 14;
+
+const PIECE_NAMES = {
+  1: "歩", 2: "香", 3: "桂", 4: "銀", 5: "金", 6: "角", 7: "飛", 8: "玉",
+  9: "と", 10: "成香", 11: "成桂", 12: "成銀", 13: "馬", 14: "龍"
+};
+
+const PROMOTE_MAP = { 1: 9, 2: 10, 3: 11, 4: 12, 6: 13, 7: 14 };
+const UNPROMOTE_MAP = { 9: 1, 10: 2, 11: 3, 12: 4, 13: 6, 14: 7 };
+
+const MUTATE_MAP = {
+  1: 1,
+  5: 4, 4: 5,
+  3: 2, 2: 3,
+  6: 7, 7: 6
+};
+
+const PIECE_VALUES = {
+  1: 100, 2: 350, 3: 370, 4: 560, 5: 600, 6: 920, 7: 1020, 8: 30000,
+  9: 560, 10: 600, 11: 620, 12: 640, 13: 1200, 14: 1400
+};
+
+const DIRS_8 = [[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
+
+function gcd(a, b) {
+  a = Math.abs(a); b = Math.abs(b);
+  while (b !== 0) { const t = b; b = a % b; a = t; }
+  return a;
+}
+
+function convertCapturedPiece(pt) {
+  const base = UNPROMOTE_MAP[pt] || pt;
+  return MUTATE_MAP[base] || base;
+}
+
+// とった駒（toSq）から距離が遠い方の砲台（sq1 or sq2）を判定
+function getFartherAnchor(anchors, targetSq) {
+  const [sq1, sq2] = anchors;
+  const tr = (targetSq / 9) | 0, tc = targetSq % 9;
+  const d1 = ((sq1 / 9 | 0) - tr) ** 2 + ((sq1 % 9) - tc) ** 2;
+  const d2 = ((sq2 / 9 | 0) - tr) ** 2 + ((sq2 % 9) - tc) ** 2;
+  // d1が遠ければsq1、d2が遠いまたは同距離ならsq2を返す
+  return d1 > d2 ? sq1 : sq2;
+}
+
+// ==========================================
+// 盤面エンジン
+// ==========================================
+class ShogiBoard {
+  constructor() {
+    this.board = new Array(81).fill(null);
+    this.hands = [
+      { 1:0, 2:0, 3:0, 4:0, 5:0, 6:0, 7:0 },
+      { 1:0, 2:0, 3:0, 4:0, 5:0, 6:0, 7:0 }
+    ];
+    this.turn = BLACK;
+    this.moveNumber = 1;
+    this.setupInitial();
+  }
+
+  setupInitial() {
+    const back = [LANCE, KNIGHT, SILVER, GOLD, KING, GOLD, SILVER, KNIGHT, LANCE];
+    for (let c = 0; c < 9; c++) {
+      this.board[c] = { color: WHITE, pt: back[c] };
+      this.board[18 + c] = { color: WHITE, pt: PAWN };
+      this.board[54 + c] = { color: BLACK, pt: PAWN };
+      this.board[72 + c] = { color: BLACK, pt: back[c] };
+    }
+    this.board[10] = { color: WHITE, pt: ROOK };
+    this.board[16] = { color: WHITE, pt: BISHOP };
+    this.board[64] = { color: BLACK, pt: BISHOP };
+    this.board[70] = { color: BLACK, pt: ROOK };
+  }
+
+  clone() {
+    const nb = Object.create(ShogiBoard.prototype);
+    nb.board = this.board.slice();
+    nb.hands = [
+      { ...this.hands[0] },
+      { ...this.hands[1] }
+    ];
+    nb.turn = this.turn;
+    nb.moveNumber = this.moveNumber;
+    return nb;
+  }
+
+  // 千日手判定用の同一局面キー生成（盤面＋持ち駒＋手番）
+  getPositionKey() {
+    let bStr = "";
+    for (let sq = 0; sq < 81; sq++) {
+      const p = this.board[sq];
+      if (!p) bStr += ".";
+      else bStr += String.fromCharCode(65 + p.color * 16 + p.pt);
+    }
+    const h0 = `${this.hands[0][1]},${this.hands[0][2]},${this.hands[0][3]},${this.hands[0][4]},${this.hands[0][5]},${this.hands[0][6]},${this.hands[0][7]}`;
+    const h1 = `${this.hands[1][1]},${this.hands[1][2]},${this.hands[1][3]},${this.hands[1][4]},${this.hands[1][5]},${this.hands[1][6]},${this.hands[1][7]}`;
+    return `${this.turn}|${bStr}|${h0}|${h1}`;
+  }
+
+  findKing(color) {
+    for (let sq = 0; sq < 81; sq++) {
+      const p = this.board[sq];
+      if (p && p.color === color && p.pt === KING) return sq;
+    }
+    return -1;
+  }
+
+  getSnipeTargets(color) {
+    const targets = new Map();
+    const byType = new Map();
+    for (let sq = 0; sq < 81; sq++) {
+      const p = this.board[sq];
+      if (p && p.color === color && p.pt !== PAWN) {
+        if (!byType.has(p.pt)) byType.set(p.pt, []);
+        byType.get(p.pt).push(sq);
+      }
+    }
+
+    for (const [, list] of byType) {
+      const n = list.length;
+      if (n < 2) continue;
+      for (let i = 0; i < n; i++) {
+        const sq1 = list[i];
+        const r1 = (sq1 / 9) | 0, c1 = sq1 % 9;
+        for (let j = i + 1; j < n; j++) {
+          const sq2 = list[j];
+          const r2 = (sq2 / 9) | 0, c2 = sq2 % 9;
+          const dr = r2 - r1, dc = c2 - c1;
+          const g = gcd(dr, dc);
+          const sr = dr / g, sc = dc / g;
+
+          const betweenEnemies = [];
+          for (let k = 1; k < g; k++) {
+            const msq = (r1 + sr * k) * 9 + (c1 + sc * k);
+            const mp = this.board[msq];
+            if (mp && mp.color !== color) betweenEnemies.push(msq);
+          }
+          if (betweenEnemies.length === 1) {
+            targets.set(betweenEnemies[0], [sq1, sq2]);
+          }
+
+          let r = r2 + sr, c = c2 + sc;
+          while (r >= 0 && r < 9 && c >= 0 && c < 9) {
+            const csq = r * 9 + c;
+            const cp = this.board[csq];
+            if (cp) {
+              if (cp.color !== color) targets.set(csq, [sq1, sq2]);
+              break;
+            }
+            r += sr; c += sc;
+          }
+
+          r = r1 - sr; c = c1 - sc;
+          while (r >= 0 && r < 9 && c >= 0 && c < 9) {
+            const csq = r * 9 + c;
+            const cp = this.board[csq];
+            if (cp) {
+              if (cp.color !== color) targets.set(csq, [sq1, sq2]);
+              break;
+            }
+            r -= sr; c -= sc;
+          }
+        }
+      }
+    }
+    return targets;
+  }
+
+  getCheckDetails(color) {
+    const kingSq = this.findKing(color);
+    if (kingSq === -1) return { inCheck: true, kingSq: -1, snipeAnchors: [], directAttackers: [] };
+    const enemy = 1 - color;
+    const snipeAnchors = [];
+    const directAttackers = [];
+
+    const byType = new Map();
+    for (let sq = 0; sq < 81; sq++) {
+      const p = this.board[sq];
+      if (p && p.color === enemy && p.pt !== PAWN) {
+        if (!byType.has(p.pt)) byType.set(p.pt, []);
+        byType.get(p.pt).push(sq);
+      }
+    }
+    for (const [, list] of byType) {
+      if (list.length < 2) continue;
+      for (let i = 0; i < list.length; i++) {
+        const sq1 = list[i], r1 = (sq1 / 9) | 0, c1 = sq1 % 9;
+        for (let j = i + 1; j < list.length; j++) {
+          const sq2 = list[j], r2 = (sq2 / 9) | 0, c2 = sq2 % 9;
+          const dr = r2 - r1, dc = c2 - c1, g = gcd(dr, dc);
+          const sr = dr / g, sc = dc / g;
+          let hit = false;
+
+          const between = [];
+          for (let k = 1; k < g; k++) {
+            const msq = (r1 + sr * k) * 9 + (c1 + sc * k);
+            const mp = this.board[msq];
+            if (mp && mp.color !== enemy) between.push(msq);
+          }
+          if (between.length === 1 && between[0] === kingSq) hit = true;
+
+          if (!hit) {
+            let r = r2 + sr, c = c2 + sc;
+            while (r >= 0 && r < 9 && c >= 0 && c < 9) {
+              const csq = r * 9 + c, cp = this.board[csq];
+              if (cp) { if (cp.color !== enemy && csq === kingSq) hit = true; break; }
+              r += sr; c += sc;
+            }
+          }
+          if (!hit) {
+            let r = r1 - sr, c = c1 - sc;
+            while (r >= 0 && r < 9 && c >= 0 && c < 9) {
+              const csq = r * 9 + c, cp = this.board[csq];
+              if (cp) { if (cp.color !== enemy && csq === kingSq) hit = true; break; }
+              r -= sr; c -= sc;
+            }
+          }
+          if (hit) snipeAnchors.push([sq1, sq2]);
+        }
+      }
+    }
+
+    const pseudo = this.generatePseudoMoves(enemy, true);
+    for (const m of pseudo) {
+      if (m.type === "move" && m.to === kingSq && m.from !== null) {
+        if (!directAttackers.includes(m.from)) directAttackers.push(m.from);
+      }
+    }
+
+    return {
+      inCheck: snipeAnchors.length > 0 || directAttackers.length > 0,
+      kingSq,
+      snipeAnchors,
+      directAttackers
+    };
+  }
+
+  isInCheck(color) {
+    const kingSq = this.findKing(color);
+    if (kingSq === -1) return true;
+    const enemy = 1 - color;
+    if (this.getSnipeTargets(enemy).has(kingSq)) return true;
+
+    const kr = (kingSq / 9) | 0, kc = kingSq % 9;
+    const ef = enemy === BLACK ? -1 : 1;
+
+    for (const [dr, dc] of DIRS_8) {
+      const nr = kr + dr, nc = kc + dc;
+      if (nr >= 0 && nr < 9 && nc >= 0 && nc < 9) {
+        const p = this.board[nr * 9 + nc];
+        if (p && p.color === enemy) {
+          const pt = p.pt, edr = -dr, edc = -dc;
+          if (pt === KING || pt === PROM_BISHOP || pt === PROM_ROOK) return true;
+          if (pt === PAWN && edr === ef && edc === 0) return true;
+          if (pt === SILVER && (
+            (edr === ef && Math.abs(edc) <= 1) ||
+            (edr === -ef && Math.abs(edc) === 1)
+          )) return true;
+          if ((pt === GOLD || (pt >= PROM_PAWN && pt <= PROM_SILVER)) && (
+            (edr === ef && Math.abs(edc) <= 1) ||
+            (edr === 0 && Math.abs(edc) === 1) ||
+            (edr === -ef && edc === 0)
+          )) return true;
+        }
+      }
+    }
+
+    for (const dc of [-1, 1]) {
+      const nr = kr - ef * 2, nc = kc + dc;
+      if (nr >= 0 && nr < 9 && nc >= 0 && nc < 9) {
+        const p = this.board[nr * 9 + nc];
+        if (p && p.color === enemy && p.pt === KNIGHT) return true;
+      }
+    }
+
+    for (const [dr, dc] of [[-1,0],[1,0],[0,-1],[0,1]]) {
+      let nr = kr + dr, nc = kc + dc;
+      while (nr >= 0 && nr < 9 && nc >= 0 && nc < 9) {
+        const p = this.board[nr * 9 + nc];
+        if (p) {
+          if (p.color === enemy && (p.pt === ROOK || p.pt === PROM_ROOK || (p.pt === LANCE && dr === -ef && dc === 0))) return true;
+          break;
+        }
+        nr += dr; nc += dc;
+      }
+    }
+
+    for (const [dr, dc] of [[-1,-1],[-1,1],[1,-1],[1,1]]) {
+      let nr = kr + dr, nc = kc + dc;
+      while (nr >= 0 && nr < 9 && nc >= 0 && nc < 9) {
+        const p = this.board[nr * 9 + nc];
+        if (p) {
+          if (p.color === enemy && (p.pt === BISHOP || p.pt === PROM_BISHOP)) return true;
+          break;
+        }
+        nr += dr; nc += dc;
+      }
+    }
+
+    return false;
+  }
+
+  generatePseudoMoves(color, capturesOnly = false) {
+    const moves = [];
+    const fwd = color === BLACK ? -1 : 1;
+
+    const snipes = this.getSnipeTargets(color);
+    for (const [toSq, anchors] of snipes) {
+      moves.push({ type: "snipe", from: null, to: toSq, drop: null, prom: false, anchors });
+    }
+
+    for (let sq = 0; sq < 81; sq++) {
+      const p = this.board[sq];
+      if (!p || p.color !== color) continue;
+      const pt = p.pt, r = (sq / 9) | 0, c = sq % 9;
+      let steps = [], slides = [];
+
+      if (pt === PAWN) steps = [[fwd, 0]];
+      else if (pt === LANCE) slides = [[fwd, 0]];
+      else if (pt === KNIGHT) steps = [[fwd * 2, -1], [fwd * 2, 1]];
+      else if (pt === SILVER) steps = [[fwd,-1],[fwd,0],[fwd,1],[-fwd,-1],[-fwd,1]];
+      else if (pt === GOLD || (pt >= PROM_PAWN && pt <= PROM_SILVER)) steps = [[fwd,-1],[fwd,0],[fwd,1],[0,-1],[0,1],[-fwd,0]];
+      else if (pt === KING) steps = DIRS_8;
+      else if (pt === BISHOP) slides = [[-1,-1],[-1,1],[1,-1],[1,1]];
+      else if (pt === ROOK) slides = [[-1,0],[1,0],[0,-1],[0,1]];
+      else if (pt === PROM_BISHOP) { slides = [[-1,-1],[-1,1],[1,-1],[1,1]]; steps = [[-1,0],[1,0],[0,-1],[0,1]]; }
+      else if (pt === PROM_ROOK) { slides = [[-1,0],[1,0],[0,-1],[0,1]]; steps = [[-1,-1],[-1,1],[1,-1],[1,1]]; }
+
+      const dests = [];
+      for (const [dr, dc] of steps) {
+        const nr = r + dr, nc = c + dc;
+        if (nr >= 0 && nr < 9 && nc >= 0 && nc < 9) {
+          const d = this.board[nr * 9 + nc];
+          if (!d) { if (!capturesOnly) dests.push(nr * 9 + nc); }
+          else if (d.color !== color) dests.push(nr * 9 + nc);
+        }
+      }
+      for (const [dr, dc] of slides) {
+        let nr = r + dr, nc = c + dc;
+        while (nr >= 0 && nr < 9 && nc >= 0 && nc < 9) {
+          const d = this.board[nr * 9 + nc];
+          if (!d) { if (!capturesOnly) dests.push(nr * 9 + nc); }
+          else if (d.color !== color) { dests.push(nr * 9 + nc); break; }
+          else break;
+          nr += dr; nc += dc;
+        }
+      }
+
+      for (const toSq of dests) {
+        const toR = (toSq / 9) | 0;
+        const inZone = color === BLACK ? (toR <= 2 || r <= 2) : (toR >= 6 || r >= 6);
+        const canProm = (pt in PROMOTE_MAP) && inZone;
+        let mustProm = false;
+        if ((pt === PAWN || pt === LANCE) && ((color === BLACK && toR === 0) || (color === WHITE && toR === 8))) mustProm = true;
+        if (pt === KNIGHT && ((color === BLACK && toR <= 1) || (color === WHITE && toR >= 7))) mustProm = true;
+
+        if (canProm) moves.push({ type: "move", from: sq, to: toSq, drop: null, prom: true });
+        if (!mustProm) moves.push({ type: "move", from: sq, to: toSq, drop: null, prom: false });
+      }
+    }
+
+    if (capturesOnly) return moves;
+
+    for (let pt = 1; pt <= 7; pt++) {
+      if (this.hands[color][pt] <= 0) continue;
+      for (let sq = 0; sq < 81; sq++) {
+        if (this.board[sq]) continue;
+        const r = (sq / 9) | 0, c = sq % 9;
+        if ((pt === PAWN || pt === LANCE) && ((color === BLACK && r === 0) || (color === WHITE && r === 8))) continue;
+        if (pt === KNIGHT && ((color === BLACK && r <= 1) || (color === WHITE && r >= 7))) continue;
+        if (pt === PAWN) {
+          let nifu = false;
+          for (let rr = 0; rr < 9; rr++) {
+            const bp = this.board[rr * 9 + c];
+            if (bp && bp.color === color && bp.pt === PAWN) { nifu = true; break; }
+          }
+          if (nifu) continue;
+        }
+        moves.push({ type: "drop", from: null, to: sq, drop: pt, prom: false });
+      }
+    }
+
+    return moves;
+  }
+
+  makeMove(m) {
+    const color = this.turn;
+    const enemy = 1 - color;
+    const toSq = m.to;
+
+    if (m.type === "snipe") {
+      const cap = this.board[toSq];
+      if (cap && cap.pt !== KING) {
+        const mutPt = convertCapturedPiece(cap.pt);
+        this.hands[color][mutPt]++;
+      }
+      this.board[toSq] = null;
+
+      // 反動：とった駒(toSq)から距離が遠い方の砲台1駒を手駒（生駒）へ戻す
+      if (m.anchors) {
+        const rsq = getFartherAnchor(m.anchors, toSq);
+        const rp = this.board[rsq];
+        if (rp && rp.color === color && rp.pt !== KING) {
+          const basePt = UNPROMOTE_MAP[rp.pt] || rp.pt;
+          this.hands[color][basePt]++;
+          this.board[rsq] = null;
+        }
+      }
+    } else if (m.type === "move") {
+      const mp = this.board[m.from];
+      const cap = this.board[toSq];
+      if (cap && cap.pt !== KING) {
+        const mutPt = convertCapturedPiece(cap.pt);
+        this.hands[color][mutPt]++;
+      }
+      const newPt = m.prom ? PROMOTE_MAP[mp.pt] : mp.pt;
+      this.board[toSq] = { color, pt: newPt };
+      this.board[m.from] = null;
+    } else if (m.type === "drop") {
+      this.hands[color][m.drop]--;
+      this.board[toSq] = { color, pt: m.drop };
+    }
+
+    this.turn = enemy;
+    this.moveNumber++;
+  }
+
+  getLegalMoves() {
+    const color = this.turn;
+    const legal = [];
+    for (const m of this.generatePseudoMoves(color, false)) {
+      const nb = this.clone();
+      nb.makeMove(m);
+      if (!nb.isInCheck(color)) {
+        if (m.type === "drop" && m.drop === PAWN) {
+          if (nb.isInCheck(1 - color) && nb.getLegalMoves().length === 0) continue;
+        }
+        legal.push(m);
+      }
+    }
+    return legal;
+  }
+
+  formatMove(m) {
+    const prefix = this.turn === BLACK ? "▲" : "△";
+    const f = 9 - (m.to % 9), r = ((m.to / 9) | 0) + 1;
+    const cap = this.board[m.to];
+    if (m.type === "snipe") {
+      const name = cap ? PIECE_NAMES[cap.pt] : "駒";
+      let mutNote = "";
+      if (cap && cap.pt !== KING) {
+        const mutPt = convertCapturedPiece(cap.pt);
+        if (mutPt !== (UNPROMOTE_MAP[cap.pt] || cap.pt)) mutNote = `→${PIECE_NAMES[mutPt]}化`;
+      }
+      return `${prefix}(${f},${r})${name}【直線狙撃${mutNote}】`;
+    } else if (m.type === "drop") {
+      return `${prefix}(${f},${r})${PIECE_NAMES[m.drop]}打`;
+    } else {
+      const p = this.board[m.from];
+      const prom = m.prom ? "成" : "";
+      let mutNote = "";
+      if (cap && cap.pt !== KING) {
+        const mutPt = convertCapturedPiece(cap.pt);
+        if (mutPt !== (UNPROMOTE_MAP[cap.pt] || cap.pt)) mutNote = `(${PIECE_NAMES[cap.pt]}→${PIECE_NAMES[mutPt]})`;
+      }
+      return `${prefix}(${f},${r})${PIECE_NAMES[p.pt]}${prom}${mutNote}`;
+    }
+  }
+}
+
+// ==========================================
+// 3段階AIエンジン（よわい / ふつう / つよい）
+// ==========================================
+function evaluateBoard(b) {
+  let score = 0;
+  const counts = [{}, {}];
+
+  for (let sq = 0; sq < 81; sq++) {
+    const p = b.board[sq];
+    if (!p) continue;
+    counts[p.color][p.pt] = (counts[p.color][p.pt] || 0) + 1;
+    let val = PIECE_VALUES[p.pt];
+    const r = (sq / 9) | 0, c = sq % 9;
+    const adv = p.color === BLACK ? (8 - r) : r;
+    const center = 4 - Math.abs(4 - c);
+    if (p.pt !== KING) val += adv * 7 + center * 4;
+    else val += (p.color === BLACK ? r * 10 : (8 - r) * 10);
+    score += p.color === BLACK ? val : -val;
+  }
+
+  for (const [color, sign] of [[BLACK, 1], [WHITE, -1]]) {
+    for (let pt = 1; pt <= 7; pt++) {
+      const cnt = b.hands[color][pt];
+      if (cnt > 0) {
+        score += sign * cnt * (PIECE_VALUES[pt] + 45);
+        if (pt !== PAWN && (counts[color][pt] || 0) >= 1) score += sign * 50;
+      }
+    }
+    for (const ptStr in counts[color]) {
+      const pt = Number(ptStr), cnt = counts[color][pt];
+      if (pt !== PAWN && pt !== KING && cnt >= 2) score += sign * (cnt - 1) * 70;
+    }
+    const snipes = b.getSnipeTargets(color);
+    for (const [tSq] of snipes) {
+      const tp = b.board[tSq];
+      if (tp) {
+        if (tp.pt === KING) score += sign * 700;
+        else score += sign * Math.floor(PIECE_VALUES[convertCapturedPiece(tp.pt)] * 0.52);
+      }
+    }
+    const kSq = b.findKing(color);
+    if (kSq !== -1) {
+      const kr = (kSq / 9) | 0, kc = kSq % 9;
+      let def = 0;
+      for (const [dr, dc] of DIRS_8) {
+        const nr = kr + dr, nc = kc + dc;
+        if (nr >= 0 && nr < 9 && nc >= 0 && nc < 9) {
+          const dp = b.board[nr * 9 + nc];
+          if (dp && dp.color === color) def++;
+        }
+      }
+      score += sign * def * 28;
+    }
+  }
+  return score;
+}
+
+function movePriority(b, m) {
+  let s = 0;
+  const target = b.board[m.to];
+  if (m.type === "snipe") s += 8000 + (target ? PIECE_VALUES[convertCapturedPiece(target.pt)] : 0);
+  else if (target) s += 5000 + PIECE_VALUES[convertCapturedPiece(target.pt)] * 10 - (m.from !== null ? PIECE_VALUES[b.board[m.from].pt] : 100);
+  if (m.prom) s += 1500;
+  if (m.type === "drop") s += 450;
+  return s;
+}
+
+function quiescence(b, alpha, beta, maximizing, qDepth, deadline) {
+  if (performance.now() > deadline) return evaluateBoard(b);
+  const standPat = evaluateBoard(b);
+  if (qDepth <= 0) return standPat;
+
+  const color = b.turn;
+  if (maximizing) {
+    if (standPat >= beta) return beta;
+    if (standPat > alpha) alpha = standPat;
+    const caps = b.generatePseudoMoves(color, true).sort((a, c) => movePriority(b, c) - movePriority(b, a)).slice(0, 8);
+    for (const m of caps) {
+      const nb = b.clone(); nb.makeMove(m);
+      if (nb.isInCheck(color)) continue;
+      const sc = quiescence(nb, alpha, beta, false, qDepth - 1, deadline);
+      if (sc >= beta) return beta;
+      if (sc > alpha) alpha = sc;
+    }
+    return alpha;
+  } else {
+    if (standPat <= alpha) return alpha;
+    if (standPat < beta) beta = standPat;
+    const caps = b.generatePseudoMoves(color, true).sort((a, c) => movePriority(b, c) - movePriority(b, a)).slice(0, 8);
+    for (const m of caps) {
+      const nb = b.clone(); nb.makeMove(m);
+      if (nb.isInCheck(color)) continue;
+      const sc = quiescence(nb, alpha, beta, true, qDepth - 1, deadline);
+      if (sc <= alpha) return alpha;
+      if (sc < beta) beta = sc;
+    }
+    return beta;
+  }
+}
+
+function alphabeta(b, depth, alpha, beta, maximizing, deadline) {
+  if (performance.now() > deadline) return evaluateBoard(b);
+  if (depth <= 0) return quiescence(b, alpha, beta, maximizing, 2, deadline);
+
+  const color = b.turn;
+  const pseudo = b.generatePseudoMoves(color, false).sort((a, c) => movePriority(b, c) - movePriority(b, a));
+  const limit = depth >= 3 ? 28 : 20;
+  let legalCount = 0;
+
+  if (maximizing) {
+    let best = -999999;
+    for (const m of pseudo) {
+      const nb = b.clone(); nb.makeMove(m);
+      if (nb.isInCheck(color)) continue;
+      legalCount++;
+      const val = alphabeta(nb, depth - 1, alpha, beta, false, deadline);
+      if (val > best) best = val;
+      if (val > alpha) alpha = val;
+      if (beta <= alpha || legalCount >= limit) break;
+    }
+    return legalCount === 0 ? (-28000 - depth * 100) : best;
+  } else {
+    let best = 999999;
+    for (const m of pseudo) {
+      const nb = b.clone(); nb.makeMove(m);
+      if (nb.isInCheck(color)) continue;
+      legalCount++;
+      const val = alphabeta(nb, depth - 1, alpha, beta, true, deadline);
+      if (val < best) best = val;
+      if (val < beta) beta = val;
+      if (beta <= alpha || legalCount >= limit) break;
+    }
+    return legalCount === 0 ? (28000 + depth * 100) : best;
+  }
+}
+
+function chooseAIMove(board, level) {
+  const legal = board.getLegalMoves();
+  if (legal.length === 0) return null;
+  if (legal.length === 1) return legal[0];
+
+  const ordered = legal.slice().sort((a, b) => movePriority(board, b) - movePriority(board, a));
+
+  if (level === "weak") {
+    const scored = ordered.slice(0, 22).map(m => {
+      const nb = board.clone(); nb.makeMove(m);
+      const jitter = (Math.random() - 0.5) * 480;
+      let val = evaluateBoard(nb) + jitter;
+      // 千日手回避ペナルティ（優勢時）
+      if (positionHistory.get(nb.getPositionKey()) >= 2 && val < 0) val += 300;
+      return { m, val };
+    });
+    scored.sort((a, b) => a.val - b.val);
+    return scored[0].m;
+  }
+
+  if (level === "normal") {
+    const deadline = performance.now() + 250;
+    const scored = ordered.slice(0, 26).map(m => {
+      const nb = board.clone(); nb.makeMove(m);
+      let val = alphabeta(nb, 1, -999999, 999999, true, deadline) + (Math.random() - 0.5) * 140;
+      if (positionHistory.get(nb.getPositionKey()) >= 2 && val < 0) val += 500;
+      return { m, val };
+    });
+    scored.sort((a, b) => a.val - b.val);
+    return scored[0].m;
+  }
+
+  const start = performance.now();
+  const deadline = start + 650;
+  let bestMove = ordered[0];
+
+  for (let depth = 1; depth <= 4; depth++) {
+    let curBest = ordered[0];
+    let curVal = 999999;
+    let beta = 999999;
+    let aborted = false;
+
+    for (const m of ordered) {
+      if (performance.now() > deadline && depth > 1) { aborted = true; break; }
+      const nb = board.clone(); nb.makeMove(m);
+      let val = alphabeta(nb, depth - 1, -999999, beta, true, deadline);
+      if (positionHistory.get(nb.getPositionKey()) >= 2 && val < -150) val += 600;
+      if (val < curVal) { curVal = val; curBest = m; }
+      if (val < beta) beta = val;
+    }
+    if (!aborted) {
+      bestMove = curBest;
+      if (curVal <= -25000) break;
+    } else {
+      break;
+    }
+  }
+  return bestMove;
+}
+
+// ==========================================
+// 千日手（同一局面4回・連続王手判定）管理
+// ==========================================
+let positionHistory = new Map();
+let stateTimeline = []; // { key, turnJustMoved, gaveCheck }
+
+function initHistoryForNewGame() {
+  positionHistory = new Map();
+  stateTimeline = [];
+  const initKey = game.getPositionKey();
+  positionHistory.set(initKey, 1);
+  stateTimeline.push({ key: initKey, mover: null, gaveCheck: false });
+}
+
+// 手を指した直後に呼び出し、千日手成立時は判定オブジェクトを返す
+function checkSennichiteAfterMove(moverColor) {
+  const key = game.getPositionKey();
+  const gaveCheck = game.isInCheck(1 - moverColor);
+  const count = (positionHistory.get(key) || 0) + 1;
+  positionHistory.set(key, count);
+  stateTimeline.push({ key, mover: moverColor, gaveCheck });
+
+  if (count < 4) return null;
+
+  // 最初に同じ局面が出現した地点から現在までの王手履歴を検証
+  const firstIdx = stateTimeline.findIndex(entry => entry.key === key);
+  let blackAllCheck = true;
+  let whiteAllCheck = true;
+  let blackMoved = false;
+  let whiteMoved = false;
+
+  for (let i = firstIdx + 1; i < stateTimeline.length; i++) {
+    const step = stateTimeline[i];
+    if (step.mover === BLACK) {
+      blackMoved = true;
+      if (!step.gaveCheck) blackAllCheck = false;
+    } else if (step.mover === WHITE) {
+      whiteMoved = true;
+      if (!step.gaveCheck) whiteAllCheck = false;
+    }
+  }
+
+  if (blackMoved && blackAllCheck) {
+    return { type: "perpetual_check", offender: BLACK };
+  }
+  if (whiteMoved && whiteAllCheck) {
+    return { type: "perpetual_check", offender: WHITE };
+  }
+  return { type: "draw" };
+}
+
+// ==========================================
+// 戦績記録＆純粋統計AI分析ログ管理（個人情報ゼロ設計）
+// ==========================================
+const STORAGE_KEY_STATS = "geom_shogi_stats_v2";
+const STORAGE_KEY_ANON_CONSENT = "geom_shogi_anon_consent_v1";
+const STORAGE_KEY_ANON_LOGS = "geom_shogi_anon_logs_v1";
+
+let stats = { wins: 0, losses: 0, draws: 0, lastOutcome: "対局中" };
+let matchMoveLog = [];
+let matchSnipeCount = 0;
+
+function loadStats() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY_STATS);
+    if (raw) stats = { ...stats, ...JSON.parse(raw) };
+  } catch (e) {}
+  updateRecordUI();
+}
+
+// resultType: "win" | "lose" | "draw"
+function recordMatchResult(resultType, customBadgeText = null) {
+  if (currentMode === "2p") {
+    if (customBadgeText) stats.lastOutcome = customBadgeText;
+    else if (resultType === "win") stats.lastOutcome = "1P WIN";
+    else if (resultType === "lose") stats.lastOutcome = "2P WIN";
+    else stats.lastOutcome = "DRAW (千日手)";
+    updateRecordUI();
+    return;
+  }
+
+  if (resultType === "win") {
+    stats.wins++;
+    stats.lastOutcome = customBadgeText || "WIN (勝ち)";
+  } else if (resultType === "lose") {
+    stats.losses++;
+    stats.lastOutcome = customBadgeText || "LOSE (負け)";
+  } else {
+    stats.draws++;
+    stats.lastOutcome = customBadgeText || "DRAW (千日手)";
+  }
+
+  try {
+    localStorage.setItem(STORAGE_KEY_STATS, JSON.stringify(stats));
+  } catch (e) {}
+  updateRecordUI();
+
+  const outcomeCode = resultType === "win" ? "human_win" : (resultType === "lose" ? "ai_win" : "draw");
+  saveAnonymousMatchData(outcomeCode);
+}
+
+function updateRecordUI() {
+  const decisive = stats.wins + stats.losses;
+  const rate = decisive > 0 ? Math.round((stats.wins / decisive) * 100) : 0;
+  document.getElementById("rec-win").innerText = `${stats.wins}勝`;
+  document.getElementById("rec-lose").innerText = `${stats.losses}敗`;
+  document.getElementById("rec-draw").innerText = `${stats.draws || 0}分`;
+  document.getElementById("rec-rate").innerText = `(勝率 ${rate}%)`;
+}
+
+function initAnonTelemetry() {
+  try {
+    const consent = localStorage.getItem(STORAGE_KEY_ANON_CONSENT) === "1";
+    document.getElementById("anon-consent-chk").checked = consent;
+  } catch (e) {}
+  refreshAnonStatus();
+}
+
+function toggleAnonConsent() {
+  const checked = document.getElementById("anon-consent-chk").checked;
+  try {
+    localStorage.setItem(STORAGE_KEY_ANON_CONSENT, checked ? "1" : "0");
+  } catch (e) {}
+  refreshAnonStatus();
+}
+
+function refreshAnonStatus() {
+  let count = 0;
+  let enabled = false;
+  try {
+    enabled = localStorage.getItem(STORAGE_KEY_ANON_CONSENT) === "1";
+    const logs = JSON.parse(localStorage.getItem(STORAGE_KEY_ANON_LOGS) || "[]");
+    count = logs.length;
+  } catch (e) {}
+  document.getElementById("anon-status-text").innerText =
+    `現在の状態: ${enabled ? "収集ON（純粋統計データのみ記録）" : "収集OFF（オプトアウト中）"} / ローカル保存件数: ${count}件`;
+}
+
+function saveAnonymousMatchData(outcome) {
+  try {
+    if (localStorage.getItem(STORAGE_KEY_ANON_CONSENT) !== "1") return;
+    const payload = {
+      v: 1,
+      mode: currentMode,
+      outcome: outcome,
+      totalMoves: game.moveNumber - 1,
+      snipeCount: matchSnipeCount,
+      moves: matchMoveLog.slice(0, 200)
+    };
+    const logs = JSON.parse(localStorage.getItem(STORAGE_KEY_ANON_LOGS) || "[]");
+    logs.push(payload);
+    if (logs.length > 50) logs.shift();
+    localStorage.setItem(STORAGE_KEY_ANON_LOGS, JSON.stringify(logs));
+    refreshAnonStatus();
+
+    if (ANON_TELEMETRY_ENDPOINT) {
+      fetch(ANON_TELEMETRY_ENDPOINT, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+        keepalive: true
+      }).catch(() => {});
+    }
+  } catch (e) {}
+}
+
+function exportAnonLogs() {
+  let logs = [];
+  try {
+    logs = JSON.parse(localStorage.getItem(STORAGE_KEY_ANON_LOGS) || "[]");
+  } catch (e) {}
+  if (logs.length === 0) {
+    alert("記録された統計ログがありません。同意チェックをオンにして対局を終了すると保存されます。");
+    return;
+  }
+  const blob = new Blob([JSON.stringify(logs, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "geometry_shogi_stats_logs.json";
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function clearAnonLogs() {
+  try {
+    localStorage.removeItem(STORAGE_KEY_ANON_LOGS);
+  } catch (e) {}
+  refreshAnonStatus();
+  alert("ローカルに保存されていた統計ログを削除しました。");
+}
+
+// ==========================================
+// リザルト＆盤面画像生成（Canvas）＆Xシェア
+// ==========================================
+let latestCardBlob = null;
+
+function generateResultCard() {
+  const canvas = document.createElement("canvas");
+  canvas.width = 900;
+  canvas.height = 540;
+  const ctx = canvas.getContext("2d");
+
+  const bgGrad = ctx.createLinearGradient(0, 0, 900, 540);
+  bgGrad.addColorStop(0, "#0f1424");
+  bgGrad.addColorStop(1, "#1c2541");
+  ctx.fillStyle = bgGrad;
+  ctx.fillRect(0, 0, 900, 540);
+
+  ctx.strokeStyle = "#00f0ff";
+  ctx.lineWidth = 3;
+  ctx.strokeRect(14, 14, 872, 512);
+
+  // 左側：最終盤面ミニチュア描画 (440x440)
+  const bx = 42, by = 50, bSize = 440;
+  const woodGrad = ctx.createLinearGradient(bx, by, bx + bSize, by + bSize);
+  woodGrad.addColorStop(0, "#e8b968");
+  woodGrad.addColorStop(1, "#c98d36");
+  ctx.fillStyle = woodGrad;
+  ctx.fillRect(bx, by, bSize, bSize);
+  ctx.strokeStyle = "#3a200d";
+  ctx.lineWidth = 4;
+  ctx.strokeRect(bx, by, bSize, bSize);
+
+  const offset = 28;
+  const step = (bSize - offset * 2) / 8;
+
+  ctx.strokeStyle = "#4a2c11";
+  ctx.lineWidth = 1.5;
+  for (let i = 0; i < 9; i++) {
+    const p = offset + i * step;
+    ctx.beginPath(); ctx.moveTo(bx + offset, by + p); ctx.lineTo(bx + bSize - offset, by + p); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(bx + p, by + offset); ctx.lineTo(bx + p, by + bSize - offset); ctx.stroke();
+  }
+
+  if (lastMove && lastMove.anchors) {
+    const pts = [lastMove.anchors[0], lastMove.anchors[1], lastMove.to].map(sq => ({
+      x: bx + offset + (sq % 9) * step,
+      y: by + offset + ((sq / 9) | 0) * step
+    }));
+    let maxD = -1, pA = pts[0], pB = pts[1];
+    for (let i = 0; i < pts.length; i++) {
+      for (let j = i + 1; j < pts.length; j++) {
+        const d = Math.hypot(pts[i].x - pts[j].x, pts[i].y - pts[j].y);
+        if (d > maxD) { maxD = d; pA = pts[i]; pB = pts[j]; }
+      }
+    }
+    ctx.save();
+    ctx.strokeStyle = "#ff1744";
+    ctx.lineWidth = 5;
+    ctx.setLineDash([8, 4]);
+    ctx.beginPath(); ctx.moveTo(pA.x, pA.y); ctx.lineTo(pB.x, pB.y); ctx.stroke();
+    ctx.restore();
+  }
+
+  for (let sq = 0; sq < 81; sq++) {
+    const p = game.board[sq];
+    if (!p) continue;
+    const cx = bx + offset + (sq % 9) * step;
+    const cy = by + offset + ((sq / 9) | 0) * step;
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    if (p.color === WHITE) ctx.rotate(Math.PI);
+
+    ctx.fillStyle = "#ffe5a3";
+    ctx.strokeStyle = "#5c3a18";
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(0, -19);
+    ctx.lineTo(15, -11);
+    ctx.lineTo(18, 19);
+    ctx.lineTo(-18, 19);
+    ctx.lineTo(-15, -11);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    const name = PIECE_NAMES[p.pt];
+    ctx.fillStyle = p.pt >= PROM_PAWN ? "#c0392b" : "#1a120b";
+    ctx.font = name.length > 1 ? "bold 12px serif" : "bold 17px serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(name, 0, 3);
+    ctx.restore();
+  }
+
+  // 右側：タイトル・勝敗・通算戦績・URL
+  const rx = 515;
+  ctx.fillStyle = "#00f0ff";
+  ctx.font = "bold 13px sans-serif";
+  ctx.fillText("LATTICE LASER × MUTATION SHOGI", rx, 75);
+
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "900 32px sans-serif";
+  ctx.fillText("GEOMETRY SHOGI", rx, 114);
+
+  const outcomeText = gameOver ? stats.lastOutcome : `対局中 (${game.moveNumber - 1}手目)`;
+  const isWinBadge = outcomeText.includes("WIN");
+  const isDrawBadge = outcomeText.includes("DRAW");
+  ctx.fillStyle = isWinBadge ? "rgba(0, 240, 255, 0.16)" : (isDrawBadge ? "rgba(245, 176, 65, 0.16)" : "rgba(255, 59, 92, 0.16)");
+  ctx.fillRect(rx, 138, 345, 64);
+  ctx.strokeStyle = isWinBadge ? "#00f0ff" : (isDrawBadge ? "#f5b041" : "#ff3b5c");
+  ctx.lineWidth = 2;
+  ctx.strokeRect(rx, 138, 345, 64);
+
+  ctx.fillStyle = isWinBadge ? "#00f0ff" : (isDrawBadge ? "#f5b041" : "#ff6b81");
+  ctx.font = "900 26px sans-serif";
+  ctx.fillText(outcomeText, rx + 18, 179);
+
+  const decisive = stats.wins + stats.losses;
+  const rate = decisive > 0 ? Math.round((stats.wins / decisive) * 100) : 0;
+
+  ctx.fillStyle = "#94a3b8";
+  ctx.font = "bold 14px sans-serif";
+  ctx.fillText("通算戦績（対AI戦）", rx, 240);
+
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "900 28px sans-serif";
+  ctx.fillText(`${stats.wins}勝  ${stats.losses}敗  ${stats.draws || 0}分`, rx, 280);
+
+  ctx.fillStyle = "#f5b041";
+  ctx.font = "bold 20px sans-serif";
+  ctx.fillText(`勝率: ${rate}%`, rx, 314);
+
+  const modeNames = { weak: "よわいAI", normal: "ふつうAI", strong: "つよいAI", "2p": "2P対戦" };
+  ctx.fillStyle = "#cbd5e1";
+  ctx.font = "15px sans-serif";
+  ctx.fillText(`モード: ${modeNames[currentMode]} / 手数: ${game.moveNumber - 1}手`, rx, 360);
+
+  const pageUrl = window.location.href.split("?")[0];
+  ctx.fillStyle = "rgba(255,255,255,0.08)";
+  ctx.fillRect(rx, 395, 345, 54);
+  ctx.fillStyle = "#00f0ff";
+  ctx.font = "bold 12px sans-serif";
+  ctx.fillText("PLAY NOW (ブラウザで無料プレイ):", rx + 12, 416);
+  ctx.fillStyle = "#e2e8f0";
+  ctx.font = "11px monospace";
+  const dispUrl = pageUrl.length > 44 ? pageUrl.slice(0, 44) + "..." : pageUrl;
+  ctx.fillText(dispUrl, rx + 12, 436);
+
+  const dataUrl = canvas.toDataURL("image/png");
+  document.getElementById("share-preview-img").src = dataUrl;
+  document.getElementById("dl-result-link").href = dataUrl;
+  document.getElementById("share-preview-area").style.display = "block";
+
+  canvas.toBlob(blob => {
+    latestCardBlob = blob;
+  }, "image/png");
+}
+
+function getShareTweetText() {
+  const decisive = stats.wins + stats.losses;
+  const rate = decisive > 0 ? Math.round((stats.wins / decisive) * 100) : 0;
+  const resultPart = gameOver ? `【結果: ${stats.lastOutcome}】` : "";
+  return `幾何学直線狙撃×相転移将棋『GEOMETRY SHOGI』${resultPart} 通算戦績: ${stats.wins}勝${stats.losses}敗${stats.draws || 0}分（勝率${rate}%）！ #GeometryShogi #ブラウザゲーム`;
+}
+
+function shareToX() {
+  const url = encodeURIComponent(window.location.href);
+  const text = encodeURIComponent(getShareTweetText());
+  window.open(`https://twitter.com/intent/tweet?text=${text}&url=${url}`, "_blank");
+}
+
+async function shareImageWithNativeOrX() {
+  const text = getShareTweetText();
+  const pageUrl = window.location.href;
+
+  if (latestCardBlob && navigator.canShare) {
+    const file = new File([latestCardBlob], "geometry_shogi_result.png", { type: "image/png" });
+    if (navigator.canShare({ files: [file] })) {
+      try {
+        await navigator.share({
+          text: `${text}\n${pageUrl}`,
+          files: [file]
+        });
+        return;
+      } catch (e) {}
+    }
+  }
+  shareToX();
+}
+
+// ==========================================
+// UIコントローラー
+// ==========================================
+let game = new ShogiBoard();
+let currentMode = "normal";
+let selected = null;
+let lastMove = null;
+let previewSnipe = null;
+let isThinking = false;
+let gameOver = false;
+
+const MODE_LABELS = {
+  weak: "☖ よわいAI（後手）",
+  normal: "☖ ふつうAI（後手）",
+  strong: "☖ つよいAI（後手）",
+  "2p": "☖ 2P（後手）"
+};
+
+function scrollToRules() {
+  document.getElementById("rules-section").scrollIntoView({ behavior: "smooth" });
+}
+
+function setMode(mode) {
+  currentMode = mode;
+  document.querySelectorAll(".mode-btn").forEach(b => b.classList.remove("active"));
+  document.getElementById("mode-" + mode).classList.add("active");
+  resetGame();
+}
+
+function resetGame() {
+  game = new ShogiBoard();
+  selected = null;
+  lastMove = null;
+  previewSnipe = null;
+  isThinking = false;
+  gameOver = false;
+  matchMoveLog = [];
+  matchSnipeCount = 0;
+  initHistoryForNewGame();
+  hideDialogs();
+  document.getElementById("share-preview-area").style.display = "none";
+
+  document.getElementById("gote-label").innerText = MODE_LABELS[currentMode];
+  document.getElementById("sente-label").innerText = currentMode === "2p" ? "☗ 1P（先手）" : "☗ あなた（先手）";
+  setBanner("同種2駒を結ぶ<b>無限直線</b>の交点にある敵駒を<b>赤枠タップで遠隔狙撃</b>できます！");
+  renderAll();
+}
+
+function setBanner(html) {
+  document.getElementById("status-banner").innerHTML = html;
+}
+
+function hideDialogs() {
+  document.getElementById("prom-dialog").style.display = "none";
+  document.getElementById("snipe-dialog").style.display = "none";
+  previewSnipe = null;
+}
+
+function getSvgCoord(sq) {
+  const r = (sq / 9) | 0, c = sq % 9;
+  return { x: 26 + c * 46, y: 26 + r * 46 };
+}
+
+function getPercentCoord(sq) {
+  const r = (sq / 9) | 0, c = sq % 9;
+  return {
+    left: ((26 + c * 46) / 420 * 100).toFixed(2) + "%",
+    top: ((26 + r * 46) / 420 * 100).toFixed(2) + "%"
+  };
+}
+
+function getSpanEndpoints(sq1, sq2, sq3) {
+  const pts = [sq1, sq2, sq3].filter(s => s !== null && s !== undefined && s >= 0).map(s => getSvgCoord(s));
+  let maxD = -1, pair = [pts[0], pts[1]];
+  for (let i = 0; i < pts.length; i++) {
+    for (let j = i + 1; j < pts.length; j++) {
+      const d = Math.hypot(pts[i].x - pts[j].x, pts[i].y - pts[j].y);
+      if (d > maxD) { maxD = d; pair = [pts[i], pts[j]]; }
+    }
+  }
+  return pair;
+}
+
+function drawSvg(checkInfo, activeSnipe) {
+  const svg = document.getElementById("lattice-svg");
+  let lines = "";
+
+  for (let i = 0; i < 9; i++) {
+    const pos = 26 + i * 46;
+    lines += `<line x1="26" y1="${pos}" x2="394" y2="${pos}" stroke="#4a2c11" stroke-width="1.4" />`;
+    lines += `<line x1="${pos}" y1="26" x2="${pos}" y2="394" stroke="#4a2c11" stroke-width="1.4" />`;
+  }
+  [2, 6].forEach(r => [2, 6].forEach(c => {
+    lines += `<circle cx="${26 + c * 46}" cy="${26 + r * 46}" r="3.8" fill="#3a200d" />`;
+  }));
+
+  if (checkInfo && checkInfo.inCheck && checkInfo.kingSq !== -1) {
+    const kp = getSvgCoord(checkInfo.kingSq);
+    checkInfo.snipeAnchors.forEach(pair => {
+      const [e1, e2] = getSpanEndpoints(pair[0], pair[1], checkInfo.kingSq);
+      lines += `<line x1="${e1.x}" y1="${e1.y}" x2="${e2.x}" y2="${e2.y}" stroke="#b537f2" stroke-width="5.5" stroke-dasharray="8,3" />`;
+    });
+    checkInfo.directAttackers.forEach(asq => {
+      const ap = getSvgCoord(asq);
+      lines += `<line x1="${ap.x}" y1="${ap.y}" x2="${kp.x}" y2="${kp.y}" stroke="#ff6d00" stroke-width="4.5" stroke-dasharray="6,3" />`;
+    });
+  }
+
+  if (lastMove && lastMove.anchors) {
+    const [e1, e2] = getSpanEndpoints(lastMove.anchors[0], lastMove.anchors[1], lastMove.to);
+    lines += `<line x1="${e1.x}" y1="${e1.y}" x2="${e2.x}" y2="${e2.y}" stroke="rgba(255, 59, 92, 0.45)" stroke-width="4" stroke-dasharray="6,4" />`;
+  }
+
+  if (activeSnipe && activeSnipe.anchors) {
+    const p1 = getSvgCoord(activeSnipe.anchors[0]);
+    const p2 = getSvgCoord(activeSnipe.anchors[1]);
+    const [e1, e2] = getSpanEndpoints(activeSnipe.anchors[0], activeSnipe.anchors[1], activeSnipe.target);
+    lines += `<line x1="${e1.x}" y1="${e1.y}" x2="${e2.x}" y2="${e2.y}" stroke="#ff1744" stroke-width="5" stroke-dasharray="6,3" />`;
+    lines += `<circle cx="${p1.x}" cy="${p1.y}" r="20" fill="none" stroke="#ff1744" stroke-width="2.5" />`;
+    lines += `<circle cx="${p2.x}" cy="${p2.y}" r="20" fill="none" stroke="#ff1744" stroke-width="2.5" stroke-dasharray="4,2" />`;
+  }
+
+  svg.innerHTML = lines;
+}
+
+function renderAll() {
+  const isHumanTurn = !gameOver && (currentMode === "2p" || game.turn === BLACK);
+  const legalMoves = isHumanTurn ? game.getLegalMoves() : [];
+  const snipeMap = new Map();
+  legalMoves.forEach(m => { if (m.type === "snipe") snipeMap.set(m.to, m.anchors); });
+
+  const checkInfo = game.getCheckDetails(game.turn);
+  const chkKing = checkInfo.inCheck ? checkInfo.kingSq : -1;
+  const chkAnchors = new Set();
+  const chkDirect = new Set(checkInfo.directAttackers);
+  checkInfo.snipeAnchors.forEach(pair => { chkAnchors.add(pair[0]); chkAnchors.add(pair[1]); });
+
+  drawSvg(checkInfo, previewSnipe);
+
+  document.getElementById("sente-bar").classList.toggle("active-turn", game.turn === BLACK && !gameOver);
+  document.getElementById("gote-bar").classList.toggle("active-turn", game.turn === WHITE && !gameOver);
+
+  const nodesEl = document.getElementById("lattice-nodes");
+  nodesEl.innerHTML = "";
+
+  for (let sq = 0; sq < 81; sq++) {
+    const { left, top } = getPercentCoord(sq);
+    const cell = document.createElement("div");
+    cell.className = "node-cell";
+    cell.style.left = left;
+    cell.style.top = top;
+
+    const isSel = selected && selected.type === "board" && selected.from === sq;
+    const isSnipe = !selected && snipeMap.has(sq);
+
+    if (isSel) {
+      cell.classList.add("selected-cell");
+    } else if (sq === chkKing) {
+      cell.classList.add("chk-king");
+    } else if (chkAnchors.has(sq)) {
+      cell.classList.add("chk-anchor");
+    } else if (chkDirect.has(sq)) {
+      cell.classList.add("chk-direct");
+    } else if (isSnipe) {
+      cell.classList.add("snipe-target");
+      cell.onmouseenter = () => drawSvg(checkInfo, { anchors: snipeMap.get(sq), target: sq });
+      cell.onmouseleave = () => drawSvg(checkInfo, previewSnipe);
+    } else if (lastMove && (lastMove.to === sq || lastMove.from === sq || (lastMove.anchors && lastMove.anchors.includes(sq)))) {
+      cell.style.background = "rgba(255, 235, 59, 0.35)";
+    }
+
+    cell.onclick = () => onNodeClick(sq, legalMoves, snipeMap, checkInfo);
+
+    const p = game.board[sq];
+    if (p) {
+      const rot = p.color === WHITE ? "rotate(180deg)" : "rotate(0deg)";
+      const col = p.pt >= PROM_PAWN ? "#c0392b" : "#1a120b";
+      const name = PIECE_NAMES[p.pt];
+      const fsize = name.length > 1 ? "11px" : "16px";
+      cell.innerHTML = `
+        <div class="piece-koma" style="transform:${rot} ${isSel ? 'scale(1.12)' : ''};">
+          <span style="color:${col};font-size:${fsize};">${name}</span>
+        </div>
+      `;
+    } else {
+      cell.innerHTML = `<div style="width:5px;height:5px;border-radius:50%;background:#3a200d;opacity:0.45;pointer-events:none;"></div>`;
+    }
+
+    nodesEl.appendChild(cell);
+  }
+
+  if (selected) {
+    legalMoves.forEach(m => {
+      if ((selected.type === "board" && m.type === "move" && m.from === selected.from) ||
+          (selected.type === "drop" && m.type === "drop" && m.drop === selected.code)) {
+        const { left, top } = getPercentCoord(m.to);
+        const dot = document.createElement("div");
+        dot.className = "node-cell";
+        dot.style.left = left;
+        dot.style.top = top;
+        dot.style.pointerEvents = "none";
+        dot.style.zIndex = "15";
+        dot.innerHTML = `<div class="legal-dot"></div>`;
+        nodesEl.appendChild(dot);
+      }
+    });
+  }
+
+  renderHand(BLACK, "sente-hand", isHumanTurn && game.turn === BLACK);
+  renderHand(WHITE, "gote-hand", isHumanTurn && game.turn === WHITE);
+}
+
+function renderHand(color, elId, interactive) {
+  const el = document.getElementById(elId);
+  el.innerHTML = "";
+  const order = [ROOK, BISHOP, GOLD, SILVER, KNIGHT, LANCE, PAWN];
+  let empty = true;
+
+  order.forEach(pt => {
+    const cnt = game.hands[color][pt];
+    if (cnt <= 0) return;
+    empty = false;
+    const chip = document.createElement("div");
+    chip.className = "hand-chip";
+    if (interactive && selected && selected.type === "drop" && selected.code === pt) {
+      chip.classList.add("selected");
+    }
+    if (interactive) {
+      chip.onclick = () => {
+        if (isThinking || gameOver) return;
+        hideDialogs();
+        selected = (selected && selected.type === "drop" && selected.code === pt) ? null : { type: "drop", code: pt };
+        renderAll();
+      };
+    } else {
+      chip.style.cursor = "default";
+    }
+    chip.innerHTML = `<div class="mini-piece">${PIECE_NAMES[pt]}</div><span style="font-size:11.5px;font-weight:bold;">×${cnt}</span>`;
+    el.appendChild(chip);
+  });
+
+  if (empty) {
+    el.innerHTML = `<span style="font-size:11px;color:var(--text-muted);">なし</span>`;
+  }
+}
+
+function onNodeClick(sq, legalMoves, snipeMap, checkInfo) {
+  if (isThinking || gameOver) return;
+  if (currentMode !== "2p" && game.turn !== BLACK) return;
+  hideDialogs();
+
+  const clicked = game.board[sq];
+
+  if (!selected && snipeMap.has(sq)) {
+    const sm = legalMoves.find(m => m.type === "snipe" && m.to === sq);
+    if (sm) {
+      previewSnipe = { anchors: snipeMap.get(sq), target: sq };
+      drawSvg(checkInfo, previewSnipe);
+      document.getElementById("snipe-dialog").style.display = "block";
+      document.getElementById("btn-snipe-yes").onclick = () => { hideDialogs(); executeMove(sm); };
+      document.getElementById("btn-snipe-no").onclick = () => { hideDialogs(); drawSvg(checkInfo, null); };
+      return;
+    }
+  }
+
+  if (!selected) {
+    if (clicked && clicked.color === game.turn) {
+      selected = { type: "board", from: sq };
+      renderAll();
+    }
+    return;
+  }
+
+  if (selected.type === "board" && selected.from === sq) {
+    selected = null;
+    renderAll();
+    return;
+  }
+
+  if (clicked && clicked.color === game.turn) {
+    selected = { type: "board", from: sq };
+    renderAll();
+    return;
+  }
+
+  const matches = legalMoves.filter(m => {
+    if (m.to !== sq) return false;
+    if (selected.type === "board" && m.type === "move") return m.from === selected.from;
+    if (selected.type === "drop" && m.type === "drop") return m.drop === selected.code;
+    return false;
+  });
+
+  if (matches.length === 0) {
+    selected = null;
+    renderAll();
+    return;
+  }
+
+  selected = null;
+  if (matches.length === 1) {
+    executeMove(matches[0]);
+  } else {
+    const promM = matches.find(m => m.prom);
+    const unpromM = matches.find(m => !m.prom);
+    document.getElementById("prom-dialog").style.display = "block";
+    document.getElementById("btn-prom-yes").onclick = () => { hideDialogs(); executeMove(promM); };
+    document.getElementById("btn-prom-no").onclick = () => { hideDialogs(); executeMove(unpromM); };
+  }
+}
+
+function logMoveCompact(m) {
+  if (m.type === "snipe") {
+    matchSnipeCount++;
+    matchMoveLog.push(`S:${m.to}`);
+  } else if (m.type === "drop") {
+    matchMoveLog.push(`D:${m.drop}>${m.to}`);
+  } else {
+    matchMoveLog.push(`M:${m.from}>${m.to}${m.prom ? "+" : ""}`);
+  }
+}
+
+function finishBySennichite(sennichite, lastMoveJp, prevBannerPrefix = "") {
+  gameOver = true;
+  isThinking = false;
+  if (sennichite.type === "perpetual_check") {
+    const offenderIsBlack = sennichite.offender === BLACK;
+    const resultForBlack = offenderIsBlack ? "lose" : "win";
+    const offenderName = offenderIsBlack
+      ? (currentMode === "2p" ? "1P（先手）" : "あなた（先手）")
+      : (currentMode === "2p" ? "2P（後手）" : "AI（後手）");
+    const badge = offenderIsBlack ? "LOSE (連続王手反則)" : "WIN (相手連続王手反則)";
+    recordMatchResult(resultForBlack, badge);
+    setBanner(`${prevBannerPrefix}最終手: <b>${lastMoveJp}</b> ｜ ⚠️ <b>連続王手の千日手！${offenderName}の反則負けです！</b>`);
+  } else {
+    recordMatchResult("draw", "DRAW (千日手)");
+    setBanner(`${prevBannerPrefix}最終手: <b>${lastMoveJp}</b> ｜ 🤝 <b>千日手成立（同一局面4回出現）！引き分けです！</b>`);
+  }
+  renderAll();
+  generateResultCard();
+}
+
+function executeMove(m) {
+  const mover = game.turn;
+  const jp = game.formatMove(m);
+  logMoveCompact(m);
+  game.makeMove(m);
+  lastMove = m;
+
+  // 千日手チェック
+  const sennichite1 = checkSennichiteAfterMove(mover);
+  if (sennichite1) {
+    finishBySennichite(sennichite1, jp);
+    return;
+  }
+
+  const nextLegal = game.getLegalMoves();
+  if (nextLegal.length === 0) {
+    gameOver = true;
+    const senteWon = game.turn === WHITE;
+    recordMatchResult(senteWon ? "win" : "lose");
+    const winner = senteWon ? (currentMode === "2p" ? "1P（先手）" : "あなた（先手）") : (currentMode === "2p" ? "2P（後手）" : "AI（後手）");
+    setBanner(`最終手: <b>${jp}</b> ｜ 🎉 <b>詰み！${winner}の勝利です！</b>`);
+    renderAll();
+    generateResultCard();
+    return;
+  }
+
+  const chk = game.getCheckDetails(game.turn);
+  const chkText = chk.inCheck ? ` <span style="color:#ff5252;font-weight:bold;">【王手！】</span>` : "";
+
+  if (currentMode === "2p") {
+    const nextTurnLabel = game.turn === BLACK ? "1P（先手）" : "2P（後手）";
+    setBanner(`直前の手: <b>${jp}</b>${chkText} ｜ 次は <b>${nextTurnLabel}</b> の番です`);
+    renderAll();
+    return;
+  }
+
+  isThinking = true;
+  setBanner(`あなた: <b>${jp}</b>${chkText}<br>⚡ <b>AI思考中...</b>`);
+  renderAll();
+
+  setTimeout(() => {
+    const aiMove = chooseAIMove(game, currentMode);
+    if (!aiMove) {
+      gameOver = true;
+      isThinking = false;
+      recordMatchResult("win");
+      setBanner("AIに指せる手がありません。あなたの勝利です！");
+      renderAll();
+      generateResultCard();
+      return;
+    }
+
+    const aiMover = game.turn;
+    const jpAI = game.formatMove(aiMove);
+    logMoveCompact(aiMove);
+    game.makeMove(aiMove);
+    lastMove = aiMove;
+    isThinking = false;
+
+    // AI着手後の千日手チェック
+    const sennichite2 = checkSennichiteAfterMove(aiMover);
+    if (sennichite2) {
+      finishBySennichite(sennichite2, jpAI, `あなた: <b>${jp}</b><br>`);
+      return;
+    }
+
+    const humanLegal = game.getLegalMoves();
+    const humanChk = game.getCheckDetails(BLACK);
+    let alertHtml = "";
+    if (humanChk.inCheck) {
+      const reasons = [];
+      if (humanChk.snipeAnchors.length > 0) reasons.push("紫枠ペアの直線狙撃");
+      if (humanChk.directAttackers.length > 0) reasons.push("橙枠駒の直接王手");
+      alertHtml = ` <span style="color:#ff5252;font-weight:bold;">【王手！（${reasons.join("・")}）】</span>`;
+    }
+
+    if (humanLegal.length === 0) {
+      gameOver = true;
+      recordMatchResult("lose");
+      setBanner(`あなた: <b>${jp}</b><br>AI: <b>${jpAI}</b> ｜ 💀 <b>詰みです！AIの勝利！</b>`);
+      renderAll();
+      generateResultCard();
+    } else {
+      setBanner(`あなた: <b>${jp}</b><br>AI: <b>${jpAI}</b>${alertHtml}`);
+      renderAll();
+    }
+  }, 60);
+}
+
+loadStats();
+initAnonTelemetry();
+resetGame();
+</script>
+</body>
+</html>
